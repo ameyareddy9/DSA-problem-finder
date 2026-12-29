@@ -1,48 +1,8 @@
 require('dotenv').config();
+const fs = require('fs');
 const pool = require('./db');
 
-const seedProblems = [
-  {
-    title: 'Two Sum',
-    url: 'https://leetcode.com/problems/two-sum/',
-    platform: 'LeetCode',
-    difficulty: 'Easy',
-    rating: null,
-    tags: ['Array', 'Hash Table'],
-  },
-  {
-    title: 'Longest Increasing Subsequence',
-    url: 'https://leetcode.com/problems/longest-increasing-subsequence/',
-    platform: 'LeetCode',
-    difficulty: 'Medium',
-    rating: null,
-    tags: ['DP', 'Binary Search'],
-  },
-  {
-    title: 'Coin Change',
-    url: 'https://leetcode.com/problems/coin-change/',
-    platform: 'LeetCode',
-    difficulty: 'Medium',
-    rating: null,
-    tags: ['DP', 'BFS'],
-  },
-  {
-    title: 'Course Schedule',
-    url: 'https://leetcode.com/problems/course-schedule/',
-    platform: 'LeetCode',
-    difficulty: 'Medium',
-    rating: null,
-    tags: ['Graphs', 'Topological Sort'],
-  },
-  {
-    title: 'Trapping Rain Water',
-    url: 'https://leetcode.com/problems/trapping-rain-water/',
-    platform: 'LeetCode',
-    difficulty: 'Hard',
-    rating: null,
-    tags: ['Array', 'Two Pointers'],
-  },
-];
+const seedProblems = JSON.parse(fs.readFileSync('./problems.json', 'utf8'));
 
 async function main() {
   console.log('Seeding database...');
