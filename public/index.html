@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DSA Problem Finder</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="container">
+    <h1>DSA Problem Finder</h1>
+
+    <section class="filters">
+      <input type="text" id="searchInput" placeholder="Search by title..." />
+      <select id="difficultyFilter">
+        <option value="">All Difficulties</option>
+        <option value="Easy">Easy</option>
+        <option value="Medium">Medium</option>
+        <option value="Hard">Hard</option>
+      </select>
+      <select id="tagFilter">
+        <option value="">All Tags</option>
+      </select>
+    </section>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Problem</th>
+          <th>Platform</th>
+          <th>Difficulty</th>
+          <th>Tags</th>
+        </tr>
+      </thead>
+      <tbody id="problemsBody"></tbody>
+    </table>
+    <p id="emptyMsg" class="hidden">No problems match your filters.</p>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
