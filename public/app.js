@@ -1,5 +1,7 @@
 const showTagsToggle = document.getElementById('showTagsToggle');
 const tagsHeader = document.querySelector('th.col-tags');
+const randomBtn = document.getElementById('randomBtn');
+let currentProblems = [];
 
 const searchInput = document.getElementById('searchInput');
 const difficultyFilter = document.getElementById('difficultyFilter');
@@ -119,6 +121,7 @@ async function loadProblems() {
 
   const res = await fetch(`/api/problems?${params.toString()}`);
   const problems = await res.json();
+  currentProblems = problems;
 
   problemsBody.innerHTML = '';
 
@@ -166,6 +169,34 @@ showTagsToggle.addEventListener('change', () => {
     td.classList.toggle('hidden-col', hide);
   });
 });
+
+randomBtn.addEventListener('click', () => {
+  const unsolved = currentProblems.filter((p) => !p.solved);
+
+  if (unsolved.length === 0) {
+    authError.textContent = 'No unsolved problems in this filter.';
+    return;
+  }
+
+  authError.textContent = '';
+  const picked = unsolved[Math.floor(Math.random() * unsolved.length)];
+
+  // Clear previous highlight
+  document.querySelectorAll('tr.picked-highlight').forEach((row) => {
+    row.classList.remove('picked-highlight');
+  });
+
+  // Find and highlight the row
+  const rows = [...problemsBody.querySelectorAll('tr')];
+  const targetIndex = currentProblems.findIndex((p) => p.id === picked.id);
+  const targetRow = rows[targetIndex];
+
+  if (targetRow) {
+    targetRow.classList.add('picked-highlight');
+    targetRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+});
+
 
 (async () => {
   await checkSession();

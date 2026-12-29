@@ -226,3 +226,23 @@ tr.solved td a {
 .hidden-col {
   display: none;
 }
+
+.random-btn {
+  padding: 0.4rem 0.7rem;
+  border: 1px solid #111111;
+  border-radius: 2px;
+  background: #111111;
+  color: #ffffff;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.random-btn:hover {
+  opacity: 0.85;
+}
+
+tr.picked-highlight {
+  outline: 2px solid #111111;
+  outline-offset: -2px;
+  background: #fef9c3 !important;
+}
