@@ -1,3 +1,6 @@
+const showTagsToggle = document.getElementById('showTagsToggle');
+const tagsHeader = document.querySelector('th.col-tags');
+
 const searchInput = document.getElementById('searchInput');
 const difficultyFilter = document.getElementById('difficultyFilter');
 const tagFilter = document.getElementById('tagFilter');
@@ -125,6 +128,8 @@ async function loadProblems() {
   }
   emptyMsg.classList.add('hidden');
 
+  const tagsColClass = showTagsToggle.checked ? 'col-tags' : 'col-tags hidden-col';
+
   problems.forEach((p) => {
     const tr = document.createElement('tr');
     if (p.solved) tr.classList.add('solved');
@@ -140,7 +145,7 @@ async function loadProblems() {
       <td><a href="${p.url}" target="_blank" rel="noopener noreferrer">${p.title}</a></td>
       <td>${p.platform}</td>
       <td>${p.difficulty}</td>
-      <td>${tagsHtml}</td>
+      <td class="${tagsColClass}">${tagsHtml}</td>
     `;
 
     const checkbox = tr.querySelector('input[type="checkbox"]');
@@ -153,6 +158,14 @@ async function loadProblems() {
 searchInput.addEventListener('input', loadProblems);
 difficultyFilter.addEventListener('change', loadProblems);
 tagFilter.addEventListener('change', loadProblems);
+
+showTagsToggle.addEventListener('change', () => {
+  const hide = !showTagsToggle.checked;
+  tagsHeader.classList.toggle('hidden-col', hide);
+  document.querySelectorAll('td.col-tags').forEach((td) => {
+    td.classList.toggle('hidden-col', hide);
+  });
+});
 
 (async () => {
   await checkSession();

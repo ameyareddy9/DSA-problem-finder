@@ -44,6 +44,7 @@ app.get('/api/problems', async (req, res) => {
 
     let solvedSelect = 'FALSE AS solved';
     let progressJoin = '';
+    let orderBy = 'ORDER BY p.id';
 
     if (req.session.userId) {
       values.push(req.session.userId);
@@ -52,8 +53,24 @@ app.get('/api/problems', async (req, res) => {
     }
 
     if (search) {
-      values.push(`%${search}%`);
-      conditions.push(`p.title ILIKE $${values.length}`);
+      values.push(search.trim());
+      const sIdx = values.length;
+      values.push(`%${search.trim()}%`);
+      const likeIdx = values.length;
+
+      conditions.push(`(
+        p.title ILIKE $${likeIdx}
+        OR similarity(p.title, $${sIdx}) > 0.2
+        OR EXISTS (
+          SELECT 1
+          FROM problem_tags pt_s
+          JOIN tags t_s ON pt_s.tag_id = t_s.id
+          WHERE pt_s.problem_id = p.id
+            AND (t_s.name ILIKE $${likeIdx} OR similarity(t_s.name, $${sIdx}) > 0.3)
+        )
+      )`);
+
+      orderBy = `ORDER BY similarity(p.title, $${sIdx}) DESC, p.id`;
     }
 
     if (difficulty) {
@@ -95,7 +112,7 @@ app.get('/api/problems', async (req, res) => {
       ${progressJoin}
       ${whereClause}
       GROUP BY p.id
-      ORDER BY p.id
+      ${orderBy}
     `;
 
     const result = await pool.query(query, values);
@@ -105,7 +122,7 @@ app.get('/api/problems', async (req, res) => {
     res.status(500).json({ error: 'Failed to fetch problems' });
   }
 });
-
+    
 app.get('/api/tags', async (req, res) => {
   try {
     const result = await pool.query('SELECT id, name FROM tags ORDER BY name');

@@ -26,7 +26,7 @@
     </header>
 
     <section class="filters">
-      <input type="text" id="searchInput" placeholder="Search by title..." />
+      <input type="text" id="searchInput" placeholder="Search by title or tag..." />
       <select id="difficultyFilter">
         <option value="">All Difficulties</option>
         <option value="Easy">Easy</option>
@@ -36,6 +36,10 @@
       <select id="tagFilter">
         <option value="">All Tags</option>
       </select>
+      <label class="toggle-tags">
+        <input type="checkbox" id="showTagsToggle" />
+        Show tags
+      </label>
     </section>
 
     <table>
@@ -45,7 +49,7 @@
           <th>Problem</th>
           <th>Platform</th>
           <th>Difficulty</th>
-          <th>Tags</th>
+          <th class="col-tags hidden-col">Tags</th>
         </tr>
       </thead>
       <tbody id="problemsBody"></tbody>
