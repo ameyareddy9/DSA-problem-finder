@@ -19,7 +19,39 @@ app.get('/api/health', async (req, res) => {
 
 app.get('/api/problems', async (req, res) => {
   try {
-    const result = await pool.query(`
+    const { search, difficulty, platform, tag } = req.query;
+    const conditions = [];
+    const values = [];
+
+    if (search) {
+      values.push(`%${search}%`);
+      conditions.push(`p.title ILIKE $${values.length}`);
+    }
+
+    if (difficulty) {
+      values.push(difficulty);
+      conditions.push(`p.difficulty = $${values.length}`);
+    }
+
+    if (platform) {
+      values.push(platform);
+      conditions.push(`p.platform = $${values.length}`);
+    }
+
+    if (tag) {
+      values.push(tag);
+      conditions.push(`EXISTS (
+        SELECT 1
+        FROM problem_tags pt2
+        JOIN tags t2 ON pt2.tag_id = t2.id
+        WHERE pt2.problem_id = p.id AND t2.name ILIKE $${values.length}
+      )`);
+    }
+
+    const whereClause =
+      conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+
+    const query = `
       SELECT
         p.id,
         p.title,
@@ -31,16 +63,18 @@ app.get('/api/problems', async (req, res) => {
       FROM problems p
       LEFT JOIN problem_tags pt ON p.id = pt.problem_id
       LEFT JOIN tags t ON pt.tag_id = t.id
+      ${whereClause}
       GROUP BY p.id
       ORDER BY p.id
-    `);
+    `;
+
+    const result = await pool.query(query, values);
     res.json(result.rows);
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Failed to fetch problems' });
   }
 });
-
 
 app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);
