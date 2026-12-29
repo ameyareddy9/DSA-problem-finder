@@ -76,6 +76,16 @@ app.get('/api/problems', async (req, res) => {
   }
 });
 
+app.get('/api/tags', async (req, res) => {
+  try {
+    const result = await pool.query('SELECT id, name FROM tags ORDER BY name');
+    res.json(result.rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Failed to fetch tags' });
+  }
+});
+
 app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);
 });
