@@ -42,6 +42,15 @@ app.get('/api/problems', async (req, res) => {
     const conditions = [];
     const values = [];
 
+    let solvedSelect = 'FALSE AS solved';
+    let progressJoin = '';
+
+    if (req.session.userId) {
+      values.push(req.session.userId);
+      progressJoin = `LEFT JOIN user_progress up ON up.problem_id = p.id AND up.user_id = $${values.length}`;
+      solvedSelect = 'BOOL_OR(up.user_id IS NOT NULL) AS solved';
+    }
+
     if (search) {
       values.push(`%${search}%`);
       conditions.push(`p.title ILIKE $${values.length}`);
@@ -78,10 +87,12 @@ app.get('/api/problems', async (req, res) => {
         p.platform,
         p.difficulty,
         p.rating,
+        ${solvedSelect},
         COALESCE(ARRAY_AGG(t.name) FILTER (WHERE t.name IS NOT NULL), '{}') AS tags
       FROM problems p
       LEFT JOIN problem_tags pt ON p.id = pt.problem_id
       LEFT JOIN tags t ON pt.tag_id = t.id
+      ${progressJoin}
       ${whereClause}
       GROUP BY p.id
       ORDER BY p.id
@@ -183,6 +194,39 @@ app.post('/api/logout', (req, res) => {
     res.clearCookie('connect.sid');
     res.json({ ok: true });
   });
+});
+
+app.post('/api/problems/:id/toggle', async (req, res) => {
+  if (!req.session.userId) {
+    return res.status(401).json({ error: 'Please log in to track progress.' });
+  }
+
+  const problemId = Number(req.params.id);
+  const userId = req.session.userId;
+
+  if (!Number.isInteger(problemId)) {
+    return res.status(400).json({ error: 'Invalid problem id.' });
+  }
+
+  try {
+    const deleted = await pool.query(
+      'DELETE FROM user_progress WHERE user_id = $1 AND problem_id = $2 RETURNING problem_id',
+      [userId, problemId]
+    );
+
+    if (deleted.rowCount > 0) {
+      return res.json({ solved: false });
+    }
+
+    await pool.query(
+      'INSERT INTO user_progress (user_id, problem_id) VALUES ($1, $2)',
+      [userId, problemId]
+    );
+    res.json({ solved: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Failed to update progress.' });
+  }
 });
 
 app.listen(PORT, () => {
