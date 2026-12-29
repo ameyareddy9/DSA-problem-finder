@@ -2,12 +2,29 @@ require('dotenv').config();
 const express = require('express');
 const pool = require('./db');
 
+const bcrypt = require('bcryptjs');
+const session = require('express-session');
+
+
 const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
 
 app.use(express.static('public'));
+
+app.use(
+  session({
+    secret: process.env.SESSION_SECRET,
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+      httpOnly: true,
+      maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
+    },
+  })
+);
+
 
 app.get('/api/health', async (req, res) => {
   try {
@@ -86,6 +103,86 @@ app.get('/api/tags', async (req, res) => {
     console.error(err);
     res.status(500).json({ error: 'Failed to fetch tags' });
   }
+});
+
+app.get('/api/me', (req, res) => {
+  if (!req.session.userId) {
+    return res.json({ user: null });
+  }
+  res.json({
+    user: { id: req.session.userId, username: req.session.username },
+  });
+});
+
+app.post('/api/signup', async (req, res) => {
+  try {
+    const username = (req.body.username || '').trim();
+    const password = req.body.password || '';
+
+    if (!username || password.length < 4) {
+      return res
+        .status(400)
+        .json({ error: 'Username is required and password must be at least 4 characters.' });
+    }
+
+    const passwordHash = await bcrypt.hash(password, 10);
+    const result = await pool.query(
+      `INSERT INTO users (username, password_hash)
+       VALUES ($1, $2)
+       RETURNING id, username`,
+      [username, passwordHash]
+    );
+
+    const user = result.rows[0];
+    req.session.userId = user.id;
+    req.session.username = user.username;
+    res.status(201).json({ user });
+  } catch (err) {
+    if (err.code === '23505') {
+      return res.status(409).json({ error: 'Username already taken.' });
+    }
+    console.error(err);
+    res.status(500).json({ error: 'Failed to create account.' });
+  }
+});
+
+app.post('/api/login', async (req, res) => {
+  try {
+    const username = (req.body.username || '').trim();
+    const password = req.body.password || '';
+
+    const result = await pool.query(
+      'SELECT id, username, password_hash FROM users WHERE username = $1',
+      [username]
+    );
+
+    const user = result.rows[0];
+    if (!user) {
+      return res.status(401).json({ error: 'Invalid username or password.' });
+    }
+
+    const match = await bcrypt.compare(password, user.password_hash);
+    if (!match) {
+      return res.status(401).json({ error: 'Invalid username or password.' });
+    }
+
+    req.session.userId = user.id;
+    req.session.username = user.username;
+    res.json({ user: { id: user.id, username: user.username } });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Login failed.' });
+  }
+});
+
+app.post('/api/logout', (req, res) => {
+  req.session.destroy((err) => {
+    if (err) {
+      return res.status(500).json({ error: 'Logout failed.' });
+    }
+    res.clearCookie('connect.sid');
+    res.json({ ok: true });
+  });
 });
 
 app.listen(PORT, () => {
