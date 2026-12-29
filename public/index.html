@@ -8,7 +8,22 @@
 </head>
 <body>
   <main class="container">
-    <h1>DSA Problem Finder</h1>
+    <header class="topbar">
+      <h1>DSA Problem Finder</h1>
+      <div id="authArea" class="auth-area">
+        <form id="authForm" class="auth-form">
+          <input type="text" id="usernameInput" placeholder="Username" required />
+          <input type="password" id="passwordInput" placeholder="Password" required />
+          <button type="submit" id="loginBtn">Log in</button>
+          <button type="button" id="signupBtn">Sign up</button>
+        </form>
+        <div id="userBar" class="user-bar hidden">
+          <span id="welcomeText"></span>
+          <button type="button" id="logoutBtn">Log out</button>
+        </div>
+        <span id="authError" class="auth-error"></span>
+      </div>
+    </header>
 
     <section class="filters">
       <input type="text" id="searchInput" placeholder="Search by title..." />
@@ -26,6 +41,7 @@
     <table>
       <thead>
         <tr>
+          <th class="col-solved">Done</th>
           <th>Problem</th>
           <th>Platform</th>
           <th>Difficulty</th>
