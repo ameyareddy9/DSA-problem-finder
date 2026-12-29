@@ -1,6 +1,8 @@
 const showTagsToggle = document.getElementById('showTagsToggle');
 const tagsHeader = document.querySelector('th.col-tags');
 const randomBtn = document.getElementById('randomBtn');
+const resetRandomBtn = document.getElementById('resetRandomBtn');
+const topBtn = document.getElementById('topBtn');
 let currentProblems = [];
 
 const searchInput = document.getElementById('searchInput');
@@ -20,8 +22,18 @@ const authError = document.getElementById('authError');
 
 let currentUser = null;
 
+function showStatus(msg) {
+  if (!msg) {
+    authError.textContent = '';
+    authError.classList.add('hidden');
+  } else {
+    authError.textContent = msg;
+    authError.classList.remove('hidden');
+  }
+}
+
 function updateAuthUI() {
-  authError.textContent = '';
+  showStatus('');
   if (currentUser) {
     authForm.classList.add('hidden');
     userBar.classList.remove('hidden');
@@ -41,7 +53,7 @@ async function checkSession() {
 }
 
 async function handleAuth(endpoint) {
-  authError.textContent = '';
+  showStatus('');
   const username = usernameInput.value.trim();
   const password = passwordInput.value;
 
@@ -53,7 +65,7 @@ async function handleAuth(endpoint) {
 
   const data = await res.json();
   if (!res.ok) {
-    authError.textContent = data.error || 'Authentication failed.';
+    showStatus(data.error || 'Authentication failed.');
     return;
   }
 
@@ -95,7 +107,7 @@ async function loadTags() {
 async function toggleSolved(problemId, checkbox, tr) {
   if (!currentUser) {
     checkbox.checked = false;
-    authError.textContent = 'Log in to save progress.';
+    showStatus('Log in to save progress.');
     return;
   }
 
@@ -113,16 +125,7 @@ async function toggleSolved(problemId, checkbox, tr) {
   tr.classList.toggle('solved', data.solved);
 }
 
-async function loadProblems() {
-  const params = new URLSearchParams();
-  if (searchInput.value.trim()) params.set('search', searchInput.value.trim());
-  if (difficultyFilter.value) params.set('difficulty', difficultyFilter.value);
-  if (tagFilter.value) params.set('tag', tagFilter.value);
-
-  const res = await fetch(`/api/problems?${params.toString()}`);
-  const problems = await res.json();
-  currentProblems = problems;
-
+function renderProblems(problems) {
   problemsBody.innerHTML = '';
 
   if (problems.length === 0) {
@@ -147,7 +150,7 @@ async function loadProblems() {
       </td>
       <td><a href="${p.url}" target="_blank" rel="noopener noreferrer">${p.title}</a></td>
       <td>${p.platform}</td>
-      <td>${p.difficulty}</td>
+      <td class="diff-${p.difficulty.toLowerCase()}">${p.difficulty}</td>
       <td class="${tagsColClass}">${tagsHtml}</td>
     `;
 
@@ -156,6 +159,20 @@ async function loadProblems() {
 
     problemsBody.appendChild(tr);
   });
+}
+
+async function loadProblems() {
+  const params = new URLSearchParams();
+  if (searchInput.value.trim()) params.set('search', searchInput.value.trim());
+  if (difficultyFilter.value) params.set('difficulty', difficultyFilter.value);
+  if (tagFilter.value) params.set('tag', tagFilter.value);
+
+  const res = await fetch(`/api/problems?${params.toString()}`);
+  const problems = await res.json();
+  currentProblems = problems;
+
+  resetRandomBtn.classList.add('hidden');
+  renderProblems(problems);
 }
 
 searchInput.addEventListener('input', loadProblems);
@@ -174,29 +191,32 @@ randomBtn.addEventListener('click', () => {
   const unsolved = currentProblems.filter((p) => !p.solved);
 
   if (unsolved.length === 0) {
-    authError.textContent = 'No unsolved problems in this filter.';
+    showStatus('No unsolved problems in this filter.');
     return;
   }
 
-  authError.textContent = '';
+  showStatus('');
   const picked = unsolved[Math.floor(Math.random() * unsolved.length)];
 
-  // Clear previous highlight
-  document.querySelectorAll('tr.picked-highlight').forEach((row) => {
-    row.classList.remove('picked-highlight');
-  });
+  renderProblems([picked]);
+  resetRandomBtn.classList.remove('hidden');
 
-  // Find and highlight the row
-  const rows = [...problemsBody.querySelectorAll('tr')];
-  const targetIndex = currentProblems.findIndex((p) => p.id === picked.id);
-  const targetRow = rows[targetIndex];
-
-  if (targetRow) {
-    targetRow.classList.add('picked-highlight');
-    targetRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }
+  const row = problemsBody.querySelector('tr');
+  if (row) row.classList.add('picked-highlight');
 });
 
+resetRandomBtn.addEventListener('click', () => {
+  resetRandomBtn.classList.add('hidden');
+  renderProblems(currentProblems);
+});
+
+window.addEventListener('scroll', () => {
+  topBtn.classList.toggle('hidden', window.scrollY < 300);
+});
+
+topBtn.addEventListener('click', () => {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
 
 (async () => {
   await checkSession();
